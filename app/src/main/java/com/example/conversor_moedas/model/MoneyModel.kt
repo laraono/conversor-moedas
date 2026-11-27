@@ -1,2 +1,6 @@
-package com.example.conversor_moedas.model 
+package com.example.conversor_moedas.model
 
+data class MoneyModel(
+    val code : String,
+    val balance : Double
+)
