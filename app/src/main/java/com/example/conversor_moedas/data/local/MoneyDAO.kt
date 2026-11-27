@@ -44,7 +44,7 @@ public class MoneyDAO(context : Context) {
 
             var balance : MoneyModel = readBalance(model.code)
             if ( balance == null) {
-               throw RuntimeException(no bal)
+               throw RuntimeException("Sem saldo")
             } else {
                 balance.balance = balance.balance - model.balance
                 val rem = ContentValues().apply {

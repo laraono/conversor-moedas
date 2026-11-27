@@ -22,16 +22,14 @@ import kotlinx.coroutines.withContext
 import java.math.BigDecimal
 
 class DepositActivity : AppCompatActivity() {
-    lateinit var progressBar : ProgressBar
+    private lateinit var input: EditText
+    private lateinit var fromCode: Spinner
+    private lateinit var confirm: Button
+    private lateinit var progressBar: ProgressBar
+    private lateinit var tvError: TextView
+    private lateinit var tvSuccess: TextView
+    private lateinit var moneyDAO: MoneyDAO
 
-    lateinit var confirm : Button
-    lateinit var input : EditText
-
-    lateinit var tvError : TextView
-
-    lateinit var tvSuccess : TextView
-
-    lateinit var moneyDAO : MoneyDAO
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -42,54 +40,57 @@ class DepositActivity : AppCompatActivity() {
             insets
         }
 
+        moneyDAO = MoneyDAO(this)
+        input = findViewById(R.id.input)
+        fromCode = findViewById(R.id.fromCode)
+        confirm = findViewById(R.id.confirm)
+        progressBar = findViewById(R.id.progressBar)
+        tvError = findViewById(R.id.tvError)
+        tvSuccess = findViewById(R.id.tvSuccess)
+
         val adapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, resources.getStringArray(R.array.codes))
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
 
-        findViewById<Spinner>(R.id.fromCode).adapter = adapter
+        fromCode.adapter = adapter
 
-
-        confirm = findViewById<Button>(R.id.confirm)
-        input = findViewById<EditText>(R.id.input)
-        progressBar = findViewById<ProgressBar>(R.id.progressBar)
-        tvError = findViewById<TextView>(R.id.tvError)
-        tvSuccess = findViewById<TextView>(R.id.tvSuccess)
-        moneyDAO = MoneyDAO(this)
-
+        hideLoading()
+        tvError.visibility = View.GONE
+        tvSuccess.visibility = View.GONE
     }
 
-    fun deposit(view: View){
-        val from: String = findViewById<Spinner>(R.id.fromCode).selectedItem.toString()
-        val amount : BigDecimal = input.text.toString().toBigDecimal()
+    fun deposit(view: View) {
+        val from: String = fromCode.selectedItem.toString()
+        val amountStr = input.text.toString()
+        val amount: BigDecimal? = amountStr.toBigDecimalOrNull()
 
-        if(from == null || amount == null){
-            showError("Erro ao pross req")
+        if (amount == null) {
+            showError("Erro ao processar requisição")
+            return
         }
 
         val model = MoneyModel(from, amount)
-            showLoading()
-    lifecycleScope.launch(Dispatchers.IO){
-        try {
 
-            moneyDAO.addBalance(model)
-
-        withContext(Dispatchers.Main) {
-
-            hideLoading()
-            showSuccess()
-        }        } catch (err : Error){
-            withContext(Dispatchers.Main) {
-                hideLoading()
-                showError("Erro ao pross req")
-
+        showLoading()
+        lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                moneyDAO.addBalance(model)
+                withContext(Dispatchers.Main) {
+                    hideLoading()
+                    showSuccess()
+                }
+            } catch (err: Exception) {
+                withContext(Dispatchers.Main) {
+                    hideLoading()
+                    showError("Erro ao processar requisição")
+                }
             }
         }
-}
-
     }
 
     private fun showLoading() {
         progressBar.visibility = View.VISIBLE
         tvError.visibility = View.GONE
+        tvSuccess.visibility = View.GONE
     }
 
     private fun hideLoading() {
@@ -105,5 +106,4 @@ class DepositActivity : AppCompatActivity() {
         tvSuccess.visibility = View.VISIBLE
         tvSuccess.text = "Sucesso!"
     }
-
 }
