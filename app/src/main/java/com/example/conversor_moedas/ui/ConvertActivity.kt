@@ -2,7 +2,6 @@ package com.example.conversor_moedas.ui
 
 import android.os.Bundle
 import android.view.View
-import android.widget.ArrayAdapter
 import android.widget.EditText
 import android.widget.Spinner
 import androidx.activity.enableEdgeToEdge
@@ -29,13 +28,6 @@ class ConvertActivity : AppCompatActivity() {
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
             insets
         }
-
-        val adapter =
-            ArrayAdapter.createFromResource(this, R.array.codes, android.R.layout.simple_spinner_item)
-
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_item)
-
-        spinnerLanguages.setAdapter(adapter);
 
     }
 
