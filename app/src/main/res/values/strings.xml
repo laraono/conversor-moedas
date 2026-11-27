@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">conversor-moedas</string>
+    <string-array name="codes">
+        <item>USD</item>
+        <item>BRL</item>
+        <item>EUR</item>
+        <item>ETH</item>
+        <item>BTC</item>
+    </string-array>
+</resources>
