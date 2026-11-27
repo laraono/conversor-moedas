@@ -1,5 +1,6 @@
-package com.example.conversor_moedas
+package com.example.conversor_moedas.data.remote
 
+import com.example.conversor_moedas.model.MoneyConvertionModel
 import retrofit2.Response
 import retrofit2.http.GET
 import retrofit2.http.Query

@@ -1,4 +1,4 @@
-package com.example.conversor_moedas
+package com.example.conversor_moedas.data.remote
 
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory

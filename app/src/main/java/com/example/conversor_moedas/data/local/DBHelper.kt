@@ -1,9 +1,10 @@
-package com.example.conversor_moedas
+package com.example.conversor_moedas.data.local
 
 import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import com.example.conversor_moedas.model.MoneyModel
 
 class DBHelper(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, DB_VERSION) {
 
@@ -47,7 +48,7 @@ class DBHelper(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, DB_V
 
     }
 
-    fun readBalance(code : String) : MoneyModel{
+    fun readBalance(code : String) : MoneyModel {
         val db = this.readableDatabase
 
         val balanceQuery = db.query(TB_NAME, arrayOf("code", "balance"), null,null,null,arrayOf("code", code),null)

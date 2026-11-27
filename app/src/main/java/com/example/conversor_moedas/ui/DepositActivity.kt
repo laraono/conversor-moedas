@@ -1,4 +1,4 @@
-package com.example.conversor_moedas
+package com.example.conversor_moedas.ui
 
 import android.os.Bundle
 import android.view.View
@@ -11,6 +11,8 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
+import com.example.conversor_moedas.R
+import com.example.conversor_moedas.data.local.DBHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
