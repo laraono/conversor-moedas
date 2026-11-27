@@ -47,7 +47,7 @@ try {
 
     lifecycleScope.launch(Dispatchers.IO){
 withContext(Dispatchers.Main){
-    dbHelper.addBalance(usd, input.text)
+    moneyDAO.addBalance(usd, input.text)
 
     progressBar.visibility = View.GONE
     showMsg("suc")

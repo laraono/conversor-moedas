@@ -1,6 +1,8 @@
 package com.example.conversor_moedas.model
 
+import java.math.BigDecimal
+
 data class MoneyModel(
-    val code : String,
-    val balance : Double
+    var code : String,
+    var balance : BigDecimal
 )

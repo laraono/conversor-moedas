@@ -10,10 +10,15 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.example.conversor_moedas.R
+import com.example.conversor_moedas.data.local.MoneyDAO
 import com.example.conversor_moedas.data.remote.RetrofitClient
+import com.example.conversor_moedas.model.MoneyConvertionModel
+import com.example.conversor_moedas.model.MoneyModel
 
 
 class ConvertActivity : AppCompatActivity() {
+
+    val moneyDAO : MoneyModel = MoneyDAO(context : Context)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -24,7 +29,6 @@ class ConvertActivity : AppCompatActivity() {
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
             insets
         }
-        val from = findViewById<Spinner?>(R.id.fromCode)
 
         val adapter =
             ArrayAdapter.createFromResource(this, R.array.codes, android.R.layout.simple_spinner_item)
@@ -39,7 +43,16 @@ class ConvertActivity : AppCompatActivity() {
         val balanceFrom : String = findViewById<EditText>(R.id.input).text
         val from : String = findViewById<Spinner>(R.id.fromCode)
         val to : String = findViewById<Spinner>(R.id.toCode)
-        val response = RetrofitClient.moneyApi.getRate("$from-$to")
+        val input : EditText = findViewById<EditText>(R.id.toCode)
+        val fromBalance : MoneyModel = moneyDAO.readBalance(from)
+        val rate : MoneyConvertionModel = RetrofitClient.moneyApi.getRate("$from-$to")
+        val toBalance : MoneyModel = MoneyModel(to, rate.ask.toString().toBigDecimal() * input.text.toString().toBigDecimal())
 
+        if(fromBalance != null && fromBalance.balance > toBalance.balance){
+            moneyDAO.addBalance(toBalance)
+            moneyDAO.removeBalance(fromBalance)
+        } else{
+            err msg
+        }
     }
 }
