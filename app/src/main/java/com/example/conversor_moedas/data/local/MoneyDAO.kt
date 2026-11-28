@@ -46,7 +46,11 @@ class MoneyDAO(context: Context) {
 
             db.setTransactionSuccessful()
 
-        } finally {
+        }
+        catch(err : Error){
+            throw RuntimeException("Um erro ocorreu ao adicionar saldo.")
+        }
+        finally {
             db.endTransaction()
             db.close()
         }
@@ -87,7 +91,11 @@ class MoneyDAO(context: Context) {
 
             db.setTransactionSuccessful()
 
-        } finally {
+        }
+        catch(err : Error){
+            throw RuntimeException("Um erro ocorreu ao adicionar saldo.")
+        }
+        finally {
             db.endTransaction()
             db.close()
         }
@@ -135,6 +143,41 @@ class MoneyDAO(context: Context) {
                 ).toBigDecimal()
 
                 resultado = MoneyModel(codigo, saldo)
+            }
+        }
+
+        return resultado
+    }
+
+    fun readAllBalances(): ArrayList<MoneyModel> {
+
+        val db = dbHelper.readableDatabase
+
+
+        val cursor = db.query(
+            DBHelper.TABLE_NAME,
+            arrayOf("code", "balance"),
+            null,
+            null,
+            null,
+            null,
+            null
+        )
+
+        var resultado: ArrayList<MoneyModel> = ArrayList<MoneyModel>()
+
+        cursor.use {
+            if (it.moveToFirst()) {
+
+                val codigo = it.getString(
+                    it.getColumnIndexOrThrow("code")
+                )
+
+                val saldo = it.getString(
+                    it.getColumnIndexOrThrow("balance")
+                ).toBigDecimal()
+
+                resultado.add(MoneyModel(codigo, saldo))
             }
         }
 

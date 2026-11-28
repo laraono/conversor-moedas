@@ -6,7 +6,7 @@ import retrofit2.http.GET
 import retrofit2.http.Path
 interface MoneyRateAPI {
 
-    @GET("json/last/:moedas")
+    @GET("json/last/{moedas}")
     suspend fun getRate(
         @Path("moedas") search: String
     ): Response<MoneyConvertionModel>
