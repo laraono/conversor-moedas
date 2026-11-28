@@ -2,11 +2,9 @@ package com.example.conversor_moedas.ui
 
 import android.os.Bundle
 import android.view.View
-import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.EditText
 import android.widget.ProgressBar
-import android.widget.Spinner
 import android.widget.TextView
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
@@ -23,7 +21,6 @@ import java.math.BigDecimal
 
 class DepositActivity : AppCompatActivity() {
     private lateinit var input: EditText
-    private lateinit var fromCode: Spinner
     private lateinit var confirm: Button
     private lateinit var progressBar: ProgressBar
     private lateinit var tvError: TextView
@@ -42,16 +39,11 @@ class DepositActivity : AppCompatActivity() {
 
         moneyDAO = MoneyDAO(this)
         input = findViewById(R.id.input)
-        fromCode = findViewById(R.id.fromCode)
         confirm = findViewById(R.id.confirm)
         progressBar = findViewById(R.id.progressBar)
         tvError = findViewById(R.id.tvError)
         tvSuccess = findViewById(R.id.tvSuccess)
 
-        val adapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, resources.getStringArray(R.array.codes))
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-
-        fromCode.adapter = adapter
 
         hideLoading()
         tvError.visibility = View.GONE
@@ -59,30 +51,32 @@ class DepositActivity : AppCompatActivity() {
     }
 
     fun deposit(view: View) {
-        val from: String = fromCode.selectedItem.toString()
-        val amountStr = input.text.toString()
-        val amount: BigDecimal? = amountStr.toBigDecimalOrNull()
 
-        if (amount == null) {
-            showError("Erro ao processar requisição")
+        val amountStr = input.text.toString().trim().replace(",", ".")
+        val amount = amountStr.toBigDecimalOrNull()
+
+        if (amount == null || amount <= BigDecimal.ZERO) {
+            showError("Digite um valor maior que zero.")
             return
         }
 
-        val model = MoneyModel(from, amount)
-
+        val model = MoneyModel("BRL", amount)
         showLoading()
-        lifecycleScope.launch(Dispatchers.IO) {
+
+        lifecycleScope.launch {
             try {
-                moneyDAO.addBalance(model)
-                withContext(Dispatchers.Main) {
-                    hideLoading()
-                    showSuccess()
+                withContext(Dispatchers.IO) {
+                    moneyDAO.addBalance(model)
                 }
+
+                showSuccess()
+                input.text.clear()
+
             } catch (err: Exception) {
-                withContext(Dispatchers.Main) {
-                    hideLoading()
-                    showError("Erro ao processar requisição")
-                }
+                showError(err.message ?: "Erro ao realizar depósito")
+
+            } finally {
+                hideLoading()
             }
         }
     }
@@ -91,10 +85,12 @@ class DepositActivity : AppCompatActivity() {
         progressBar.visibility = View.VISIBLE
         tvError.visibility = View.GONE
         tvSuccess.visibility = View.GONE
+        confirm.isEnabled = false
     }
 
     private fun hideLoading() {
         progressBar.visibility = View.GONE
+        confirm.isEnabled = true
     }
 
     private fun showError(mensagem: String) {

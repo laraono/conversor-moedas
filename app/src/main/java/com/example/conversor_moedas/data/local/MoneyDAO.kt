@@ -1,82 +1,143 @@
+
 package com.example.conversor_moedas.data.local
 
 import android.content.ContentValues
 import android.content.Context
-import com.example.conversor_moedas.data.local.DBHelper.Companion.TABLE_NAME
+import android.database.sqlite.SQLiteDatabase
 import com.example.conversor_moedas.model.MoneyModel
 import java.math.BigDecimal
 
+class MoneyDAO(context: Context) {
 
-public class MoneyDAO(context : Context) {
     private val dbHelper = DBHelper(context)
-    fun addBalance(model : MoneyModel) {
+
+
+    fun addBalance(model: MoneyModel) {
+
+        require(model.balance > BigDecimal.ZERO) {
+            "O valor deve ser maior que zero"
+        }
+
         val db = dbHelper.writableDatabase
 
         try {
+            db.beginTransaction()
 
-            var balance : MoneyModel = readBalance(model.code)
-            if ( balance == null) {
-                val add = ContentValues().apply {
-                    put("code", model.code)
-                    put("balance", model.balance.toString())
-                }
-                db.insert(TABLE_NAME, null, add)
-            } else {
-                balance.balance = balance.balance + model.balance
-                val add = ContentValues().apply {
-                    put("code", model.code)
-                    put("balance", balance.toString())
-                }
-                db.update(TABLE_NAME, add, "code = $balance.code", null)
+            val saldoAtual = readBalance(db, model.code)
+
+            val novoSaldo = (saldoAtual?.balance ?: BigDecimal.ZERO)
+                .add(model.balance)
+
+            val valores = ContentValues().apply {
+                put("code", model.code)
+                put("balance", novoSaldo.toPlainString())
             }
-        }catch (err : Error){
-            throw err
+
+            if (saldoAtual == null) {
+                db.insertOrThrow(DBHelper.TABLE_NAME, null, valores)
+            } else {
+                db.update(
+                    DBHelper.TABLE_NAME,
+                    valores,
+                    "code = ?",
+                    arrayOf(model.code)
+                )
+            }
+
+            db.setTransactionSuccessful()
+
         } finally {
+            db.endTransaction()
             db.close()
         }
-        db.close()
     }
 
-    fun removeBalance(model : MoneyModel) {
+
+    fun removeBalance(model: MoneyModel) {
+
+        require(model.balance > BigDecimal.ZERO) {
+            "O valor deve ser maior que zero"
+        }
+
         val db = dbHelper.writableDatabase
 
         try {
+            db.beginTransaction()
 
-            var balance : MoneyModel = readBalance(model.code)
-            if ( balance == null) {
-               throw RuntimeException("Sem saldo")
-            } else {
-                balance.balance = balance.balance - model.balance
-                val rem = ContentValues().apply {
-                    put("code", model.code)
-                    put("balance", balance.toString())
-                }
-                db.update(TABLE_NAME, rem, "code = $balance.code", null)
+            val saldoAtual = readBalance(db, model.code)
+                ?: throw IllegalArgumentException("Saldo não encontrado")
+
+            if (saldoAtual.balance < model.balance) {
+                throw IllegalArgumentException("Saldo insuficiente")
             }
-        }catch (err : Error){
-            throw err
+
+            val novoSaldo = saldoAtual.balance.subtract(model.balance)
+
+            val valores = ContentValues().apply {
+                put("code", model.code)
+                put("balance", novoSaldo.toPlainString())
+            }
+
+            db.update(
+                DBHelper.TABLE_NAME,
+                valores,
+                "code = ?",
+                arrayOf(model.code)
+            )
+
+            db.setTransactionSuccessful()
+
         } finally {
+            db.endTransaction()
             db.close()
         }
-        db.close()
     }
 
-    fun readBalance(code : String) : MoneyModel {
+
+    fun readBalance(code: String): MoneyModel? {
+
         val db = dbHelper.readableDatabase
 
-        val balanceQuery = db.query(TABLE_NAME, arrayOf("code", "balance"), null,null,null,"code = $code",null)
-
-        var balance : MoneyModel = MoneyModel("", BigDecimal(0))
-
         try {
-            balance.code = balanceQuery.getColumnIndexOrThrow("code").toString()
-            balance.balance = balanceQuery.getColumnIndexOrThrow("balance").toBigDecimal()
-        }catch (err : Error){
-            throw err
+            return readBalance(db, code)
         } finally {
             db.close()
         }
-        db.close()
-        return balance
+    }
+
+
+    private fun readBalance(
+        db: SQLiteDatabase,
+        code: String
+    ): MoneyModel? {
+
+        val cursor = db.query(
+            DBHelper.TABLE_NAME,
+            arrayOf("code", "balance"),
+            "code = ?",
+            arrayOf(code),
+            null,
+            null,
+            null
+        )
+
+        var resultado: MoneyModel? = null
+
+        cursor.use {
+            if (it.moveToFirst()) {
+
+                val codigo = it.getString(
+                    it.getColumnIndexOrThrow("code")
+                )
+
+                val saldo = it.getString(
+                    it.getColumnIndexOrThrow("balance")
+                ).toBigDecimal()
+
+                resultado = MoneyModel(codigo, saldo)
+            }
+        }
+
+        return resultado
     }
 }

@@ -9,11 +9,15 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.example.conversor_moedas.R
-import com.example.conversor_moedas.data.local.DBHelper
+import com.example.conversor_moedas.data.local.MoneyDAO
+import java.math.BigDecimal
+import java.text.NumberFormat
+import java.util.Locale
 
 class MainActivity : AppCompatActivity() {
 
-    lateinit var totalText: TextView
+    private lateinit var totalText: TextView
+    private lateinit var moneyDAO: MoneyDAO
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -25,13 +29,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         totalText = findViewById<TextView>(R.id.totalText)
-
-        val dbHelper = DBHelper(this)
-        try {
-            totalText.text = dbHelper.readBalance("BRL").toString()
-        } catch (err : Error){
-            totalText.text = "Erro carr r$"
-        }
+        moneyDAO = MoneyDAO(this)
     }
 
     fun loadActivity(view: View){
@@ -44,5 +42,19 @@ class MainActivity : AppCompatActivity() {
 
         }
 
+    }
+
+    override fun onResume() {
+        super.onResume()
+        atualizarSaldo()
+    }
+
+    private fun atualizarSaldo() {
+        val saldo: BigDecimal =
+            moneyDAO.readBalance("BRL")?.balance ?: BigDecimal.ZERO
+
+        val formato = NumberFormat.getCurrencyInstance(Locale("pt", "BR"))
+
+        totalText.text = formato.format(saldo)
     }
 }
