@@ -5,69 +5,108 @@
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/background_gray"
     android:padding="24dp"
     tools:context=".ui.MainActivity">
 
+    <!-- Saldo -->
+    <androidx.cardview.widget.CardView
+        android:id="@+id/cardBalance"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="4dp"
+        android:layout_marginTop="28dp"
+        app:cardBackgroundColor="@color/purple_primary"
+        app:cardCornerRadius="18dp"
+        app:cardElevation="6dp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="28dp">
+
+            <TextView
+                android:id="@+id/titleMain"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Saldo Principal (BRL)"
+                android:textColor="#E0E0E0"
+                android:textSize="16sp" />
+
+            <TextView
+                android:id="@+id/totalText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="R$ 0,00"
+                android:textColor="@color/white"
+                android:textSize="34sp"
+                android:textStyle="bold" />
+
+        </LinearLayout>
+    </androidx.cardview.widget.CardView>
+
     <TextView
-        android:id="@+id/titleMain"
+        android:id="@+id/labelActions"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Saldo Total"
+        android:layout_marginStart="6dp"
+        android:layout_marginTop="36dp"
+        android:text="Ações Disponíveis"
+        android:textColor="@color/text_secondary"
         android:textSize="18sp"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        android:layout_marginTop="64dp" />
-
-    <TextView
-        android:id="@+id/totalText"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="R$ 0,00"
-        android:textSize="32sp"
         android:textStyle="bold"
-        app:layout_constraintTop_toBottomOf="@id/titleMain"
-        app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        android:layout_marginTop="16dp" />
+        app:layout_constraintTop_toBottomOf="@id/cardBalance" />
 
+    <!-- Depositar -->
     <Button
         android:id="@+id/btnDeposit"
         android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:text="Depositar"
+        android:layout_height="56dp"
+        android:layout_marginHorizontal="4dp"
+        android:layout_marginTop="20dp"
         android:onClick="loadActivity"
-        app:layout_constraintTop_toBottomOf="@id/totalText"
-        app:layout_constraintStart_toStartOf="parent"
+        android:text="Depositar Saldo"
+        android:textSize="16sp"
+        app:cornerRadius="14dp"
         app:layout_constraintEnd_toEndOf="parent"
-        android:layout_marginStart="48dp"
-        android:layout_marginEnd="48dp"
-        android:layout_marginTop="48dp" />
-
-    <Button
-        android:id="@+id/btnList"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:text="Listar Saldos"
-        android:onClick="loadActivity"
-        app:layout_constraintTop_toBottomOf="@id/btnDeposit"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        android:layout_marginStart="48dp"
-        android:layout_marginEnd="48dp"
-        android:layout_marginTop="16dp" />
+        app:layout_constraintTop_toBottomOf="@id/labelActions" />
 
+    <!-- Converter -->
     <Button
         android:id="@+id/btnConvert"
         android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:text="Converter Moeda"
+        android:layout_height="56dp"
+        android:layout_marginHorizontal="4dp"
+        android:layout_marginTop="16dp"
         android:onClick="loadActivity"
-        app:layout_constraintTop_toBottomOf="@id/btnList"
-        app:layout_constraintStart_toStartOf="parent"
+        android:text="Converter Moeda"
+        android:textSize="16sp"
+        app:cornerRadius="14dp"
         app:layout_constraintEnd_toEndOf="parent"
-        android:layout_marginStart="48dp"
-        android:layout_marginEnd="48dp"
-        android:layout_marginTop="16dp" />
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/btnDeposit" />
+
+    <!-- Listar Saldos -->
+    <Button
+        android:id="@+id/btnList"
+        style="?attr/materialButtonOutlinedStyle"
+        android:layout_width="0dp"
+        android:layout_height="56dp"
+        android:layout_marginHorizontal="4dp"
+        android:layout_marginTop="16dp"
+        android:onClick="loadActivity"
+        android:text="Seus Saldos"
+        android:textSize="16sp"
+        app:cornerRadius="14dp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/btnConvert" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.util.Log
 import android.view.View
 import android.widget.ArrayAdapter
+import android.widget.Button
 import android.widget.EditText
 import android.widget.ProgressBar
 import android.widget.Spinner
@@ -30,6 +31,9 @@ class ConvertActivity : AppCompatActivity() {
     private lateinit var fromCode: Spinner
     private lateinit var toCode: Spinner
     private lateinit var progressBar: ProgressBar
+
+    private lateinit var btnConvert: Button
+
     private lateinit var tvError: TextView
     private lateinit var tvSuccess: TextView
 
@@ -96,7 +100,7 @@ class ConvertActivity : AppCompatActivity() {
         tvError = findViewById(R.id.tvError)
         tvSuccess = findViewById(R.id.tvSuccess)
         conversionResult = findViewById(R.id.conversionResult)
-
+        btnConvert = findViewById(R.id.btnConvert)
         val codesImported = resources.getStringArray(R.array.codes) // coming from values -> string.xml
 
         // to translate code to formatted text
@@ -145,25 +149,29 @@ class ConvertActivity : AppCompatActivity() {
 
         Log.d("CONVERT", "from=$from, to=$to, amountStr='$amountStr', amount=$amount")
 
+        tvError.visibility = View.GONE
+        tvSuccess.visibility = View.GONE
+
         if (from == null || to == null || amount == null || amount <= BigDecimal.ZERO) {
             conversionResult.text = ""
+            btnConvert.isEnabled = false
             return
         }
 
         if (from == to) {
-            val isCrypto = to == "BTC" || to == "ETH"
-            val scale = if (isCrypto) 6 else 2
-            val roundedValue = amount.setScale(scale, RoundingMode.HALF_UP)
-            conversionResult.visibility = View.VISIBLE
-            conversionResult.text = "$symbol $roundedValue"
+            showError("Moeda de origem deve ser diferente do destino")
+            conversionResult.text = ""
+            btnConvert.isEnabled = false
             return
         }
 
         if ((from == "BTC" && to == "ETH") || (from == "ETH" && to == "BTC")) {
             showError("Não há suporte para conversão entre BTC e ETH")
             conversionResult.text = ""
+            btnConvert.isEnabled = false
             return
         }
+        showLoading()
 
         lifecycleScope.launch(Dispatchers.IO) {
             try {
@@ -174,7 +182,6 @@ class ConvertActivity : AppCompatActivity() {
                     pairQuery = "$to-$from"
                     pairKey = "$to$from"
                 }
-
 
                 val response = RetrofitClient.moneyApi.getRate(pairQuery)
 
@@ -191,8 +198,10 @@ class ConvertActivity : AppCompatActivity() {
                     val roundedValue = responseBalance.setScale(scale, RoundingMode.HALF_UP)
 
                     withContext(Dispatchers.Main) {
+                        hideLoading()
                         conversionResult.visibility = View.VISIBLE
                         conversionResult.text = "$symbol $roundedValue"
+                        btnConvert.isEnabled = true
                     }
                 } else {
                     throw RuntimeException("Cotação não encontrada")
@@ -201,6 +210,8 @@ class ConvertActivity : AppCompatActivity() {
                 Log.e("CONVERT", "Erro na requisição", err)
                 withContext(Dispatchers.Main) {
                     hideLoading()
+                    conversionResult.text = ""
+                    btnConvert.isEnabled = false
                     showError(err.message ?: "Erro ao obter cotação")
                 }
             }
@@ -268,9 +279,10 @@ class ConvertActivity : AppCompatActivity() {
                     moneyDAO.addBalance(toBalance)
                     moneyDAO.removeBalance(fromBalanceModel)
 
+                    val symbolTo = CodeData(to).formattedSymbol
                     withContext(Dispatchers.Main) {
                         hideLoading()
-                        showSuccess()
+                        showSuccess("Sucesso! Adicionado $symbolTo $roundedValue ao seu saldo")
                     }
                 } else {
                     throw RuntimeException("Cotação não encontrada")
@@ -289,6 +301,7 @@ class ConvertActivity : AppCompatActivity() {
         progressBar.visibility = View.VISIBLE
         tvError.visibility = View.GONE
         tvSuccess.visibility = View.GONE
+        btnConvert.isEnabled = false
     }
 
     private fun hideLoading() {
@@ -298,11 +311,13 @@ class ConvertActivity : AppCompatActivity() {
     private fun showError(mensagem: String) {
         tvError.visibility = View.VISIBLE
         tvError.text = mensagem
+        btnConvert.isEnabled = false
     }
 
-    private fun showSuccess() {
+    private fun showSuccess(mensagem: String = "Sucesso!") {
         tvSuccess.visibility = View.VISIBLE
-        tvSuccess.text = "Sucesso!"
+        tvSuccess.text = mensagem
+        btnConvert.isEnabled = true
     }
 
     fun goBack(view: View) {
