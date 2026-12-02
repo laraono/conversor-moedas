@@ -150,10 +150,7 @@ class MoneyDAO(context: Context) {
     }
 
     fun readAllBalances(): ArrayList<MoneyModel> {
-
         val db = dbHelper.readableDatabase
-
-
         val cursor = db.query(
             DBHelper.TABLE_NAME,
             arrayOf("code", "balance"),
@@ -164,19 +161,16 @@ class MoneyDAO(context: Context) {
             null
         )
 
-        var resultado: ArrayList<MoneyModel> = ArrayList<MoneyModel>()
+        val resultado = ArrayList<MoneyModel>()
 
-        cursor.use {
-            if (it.moveToFirst()) {
+        cursor.use { c ->
+            val codeIdx = c.getColumnIndexOrThrow("code")
+            val balanceIdx = c.getColumnIndexOrThrow("balance")
 
-                val codigo = it.getString(
-                    it.getColumnIndexOrThrow("code")
-                )
-
-                val saldo = it.getString(
-                    it.getColumnIndexOrThrow("balance")
-                ).toBigDecimal()
-
+            while (c.moveToNext()) {
+                val codigo = c.getString(codeIdx)
+                val saldoStr = c.getString(balanceIdx)
+                val saldo = saldoStr.toBigDecimalOrNull() ?: BigDecimal.ZERO
                 resultado.add(MoneyModel(codigo, saldo))
             }
         }

@@ -48,32 +48,37 @@ class ListActivity : AppCompatActivity() {
         getAllBalances()
     }
 
-    fun getAllBalances(){
+    fun getAllBalances() {
         progressBar.visibility = View.VISIBLE
         errMsg.visibility = View.GONE
         errMsg.text = ""
-        var balances : ArrayList<MoneyModel> = ArrayList<MoneyModel>()
+
         lifecycleScope.launch(Dispatchers.IO) {
-        try {
-            balances = moneyDAO.readAllBalances()
-            withContext(Dispatchers.Main) {
-                progressBar.visibility = View.GONE
-                if(balances.isNotEmpty()){
-                    recyclerView.visibility = View.VISIBLE
-                    recyclerView.adapter = MoneyRecyclerAdapter(balances)
-                } else{
-                    errMsg.text = "Não foram encontrados saldos."
+            try {
+                val balances = moneyDAO.readAllBalances()
+                withContext(Dispatchers.Main) {
+                    progressBar.visibility = View.GONE
+                    if (balances.isNotEmpty()) {
+                        recyclerView.visibility = View.VISIBLE
+                        recyclerView.adapter = MoneyRecyclerAdapter(balances)
+                    } else {
+                        recyclerView.visibility = View.GONE
+                        errMsg.text = "Não foram encontrados saldos."
+                        errMsg.visibility = View.VISIBLE
+                    }
+                }
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) {
+                    progressBar.visibility = View.GONE
+                    recyclerView.visibility = View.GONE
+                    errMsg.text = "Ocorreu um erro."
                     errMsg.visibility = View.VISIBLE
                 }
             }
         }
-        catch (e: Exception) {
-            withContext(Dispatchers.Main) {
-            errMsg.text = "Ocorreu um erro."
-            errMsg.visibility = View.VISIBLE
-            }
-        }
-        }
+    }
 
+    fun goBack(view: View) {
+        finish()
     }
 }
