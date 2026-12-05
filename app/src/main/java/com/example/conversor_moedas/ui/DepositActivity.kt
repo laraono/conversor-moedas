@@ -18,6 +18,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.math.BigDecimal
+import java.math.RoundingMode
 
 class DepositActivity : AppCompatActivity() {
     private lateinit var input: EditText
@@ -60,7 +61,9 @@ class DepositActivity : AppCompatActivity() {
             return
         }
 
-        val model = MoneyModel("BRL", amount)
+        val roundedValue = amount.setScale(2, RoundingMode.HALF_UP)
+
+        val model = MoneyModel("BRL", roundedValue)
         showLoading()
 
         lifecycleScope.launch {
@@ -69,14 +72,19 @@ class DepositActivity : AppCompatActivity() {
                     moneyDAO.addBalance(model)
                 }
 
-                showSuccess()
-                input.text.clear()
+                withContext(Dispatchers.Main) {
+                    hideLoading()
+                    showSuccess()
+                    input.text.clear()
+                }
+
+
 
             } catch (err: Exception) {
-                showError(err.message ?: "Erro ao realizar depósito")
-
-            } finally {
-                hideLoading()
+                withContext(Dispatchers.Main) {
+                    hideLoading()
+                    showError(err.message ?: "Erro ao realizar depósito")
+                }
             }
         }
     }
@@ -101,5 +109,9 @@ class DepositActivity : AppCompatActivity() {
     private fun showSuccess() {
         tvSuccess.visibility = View.VISIBLE
         tvSuccess.text = "Sucesso!"
+    }
+
+    fun goBack(view: View) {
+        finish()
     }
 }

@@ -35,6 +35,7 @@ class ConvertActivity : AppCompatActivity() {
     private lateinit var progressBar: ProgressBar
     private lateinit var tvError: TextView
     private lateinit var tvSuccess: TextView
+    private lateinit var conversionResult: TextView
     private lateinit var btnConvert: Button
     private lateinit var moneyDAO: MoneyDAO
     private var isConverting = false
@@ -57,6 +58,7 @@ class ConvertActivity : AppCompatActivity() {
         progressBar = findViewById(R.id.progressBar2)
         tvError = findViewById(R.id.tvError)
         tvSuccess = findViewById(R.id.tvSuccess)
+        conversionResult = findViewById(R.id.conversionResult)
         btnConvert = findViewById(R.id.btnConvert)
 
         val adapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, resources.getStringArray(R.array.codes))
@@ -86,6 +88,7 @@ class ConvertActivity : AppCompatActivity() {
         hideLoading()
         tvError.visibility = View.GONE
         tvSuccess.visibility = View.GONE
+        conversionResult.visibility = View.GONE
     }
 
     fun convert(view: View) {
@@ -194,6 +197,7 @@ class ConvertActivity : AppCompatActivity() {
         progressBar.visibility = View.VISIBLE
         tvError.visibility = View.GONE
         tvSuccess.visibility = View.GONE
+        conversionResult.visibility = View.GONE
         btnConvert.isEnabled = false
     }
 
@@ -204,11 +208,14 @@ class ConvertActivity : AppCompatActivity() {
     private fun showError(mensagem: String) {
         tvError.visibility = View.VISIBLE
         tvError.text = mensagem
+        conversionResult.visibility = View.GONE
     }
 
     private fun showSuccess(message: String) {
         tvSuccess.visibility = View.VISIBLE
-        tvSuccess.text = "Sucesso! $message"
+        tvSuccess.text = "Sucesso!"
+        conversionResult.visibility = View.VISIBLE
+        conversionResult.text = message
     }
 
     private fun validateConvertedAmount(amount: BigDecimal) {
@@ -226,6 +233,11 @@ class ConvertActivity : AppCompatActivity() {
             btnConvert.isEnabled = true
             tvSuccess.visibility = View.GONE
             tvError.visibility = View.GONE
+            conversionResult.visibility = View.GONE
         }
+    }
+
+    fun goBack(view: View) {
+        finish()
     }
 }

@@ -69,13 +69,19 @@ class ListActivity : AppCompatActivity() {
                 }
 
                 recyclerView.adapter = BalanceAdapter(walletBalances)
+                recyclerView.visibility = View.VISIBLE
             } catch (e: Exception) {
+                recyclerView.visibility = View.GONE
                 errMsg.text = "Não foi possível carregar os saldos."
                 errMsg.visibility = View.VISIBLE
             } finally {
                 progressBar.visibility = View.GONE
             }
         }
+    }
+
+    fun goBack(view: View) {
+        finish()
     }
 
     private class BalanceAdapter(
