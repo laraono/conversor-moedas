@@ -1,26 +1,36 @@
 package com.example.conversor_moedas.model
 
 import java.math.BigDecimal
+import java.text.NumberFormat
+import java.util.Locale
 
 data class MoneyModel(
-    var code : String,
-    var balance : BigDecimal
-){
+    var code: String,
+    var balance: BigDecimal
+) {
     val formattedName: String
         get() = when (code) {
-            "BRL" -> "Real"
-            "USD" -> "Dólar"
-            "EUR" -> "Euro"
-            "BTC" -> "Bitcoin"
-            "ETH" -> "Ethereum"
+            "BRL" -> "Real brasileiro (BRL)"
+            "USD" -> "Dólar americano (USD)"
+            "EUR" -> "Euro (EUR)"
+            "BTC" -> "Bitcoin (BTC)"
+            "ETH" -> "Ethereum (ETH)"
             else -> code
         }
 
     val formattedBalance: String
         get() = when (code) {
-            "BRL" -> "R$ $balance"
-            "USD" -> "$ $balance"
-            "EUR" -> "€ $balance"
-            else -> "$balance"
+            "BRL" -> NumberFormat.getCurrencyInstance(Locale.forLanguageTag("pt-BR"))
+                .format(balance)
+            "USD" -> NumberFormat.getCurrencyInstance(Locale.US).format(balance)
+            "EUR" -> NumberFormat.getCurrencyInstance(Locale.GERMANY).format(balance)
+            "BTC", "ETH" -> {
+                val decimalPlaces = if (code == "BTC") 8 else 18
+                NumberFormat.getNumberInstance(Locale.US).apply {
+                    minimumFractionDigits = decimalPlaces
+                    maximumFractionDigits = decimalPlaces
+                }.format(balance) + " $code"
+            }
+            else -> "${balance.toPlainString()} $code"
         }
 }

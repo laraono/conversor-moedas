@@ -1,9 +1,7 @@
 package com.example.conversor_moedas.ui
 
 import android.os.Bundle
-import android.util.TypedValue
 import android.view.View
-import android.view.ViewGroup
 import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.activity.enableEdgeToEdge
@@ -20,8 +18,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.math.BigDecimal
-import java.text.NumberFormat
-import java.util.Locale
 
 class ListActivity : AppCompatActivity() {
 
@@ -68,7 +64,7 @@ class ListActivity : AppCompatActivity() {
                     )
                 }
 
-                recyclerView.adapter = BalanceAdapter(walletBalances)
+                recyclerView.adapter = MoneyRecyclerAdapter(ArrayList(walletBalances))
                 recyclerView.visibility = View.VISIBLE
             } catch (e: Exception) {
                 recyclerView.visibility = View.GONE
@@ -82,65 +78,5 @@ class ListActivity : AppCompatActivity() {
 
     fun goBack(view: View) {
         finish()
-    }
-
-    private class BalanceAdapter(
-        private val balances: List<MoneyModel>
-    ) : RecyclerView.Adapter<BalanceAdapter.BalanceViewHolder>() {
-
-        class BalanceViewHolder(val textView: TextView) : RecyclerView.ViewHolder(textView)
-
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): BalanceViewHolder {
-            val padding = TypedValue.applyDimension(
-                TypedValue.COMPLEX_UNIT_DIP,
-                16f,
-                parent.resources.displayMetrics
-            ).toInt()
-
-            val textView = TextView(parent.context).apply {
-                layoutParams = RecyclerView.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT
-                )
-                setPadding(padding, padding, padding, padding)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
-            }
-            return BalanceViewHolder(textView)
-        }
-
-        override fun onBindViewHolder(holder: BalanceViewHolder, position: Int) {
-            val balance = balances[position]
-            val name = when (balance.code) {
-                "BRL" -> "Real brasileiro"
-                "USD" -> "Dólar americano"
-                "EUR" -> "Euro"
-                "BTC" -> "Bitcoin"
-                "ETH" -> "Ethereum"
-                else -> balance.code
-            }
-
-            holder.textView.text = "$name (${balance.code}): ${formatBalance(balance)}"
-        }
-
-        override fun getItemCount(): Int = balances.size
-
-        private fun formatBalance(balance: MoneyModel): String {
-            return when (balance.code) {
-                "BRL" -> NumberFormat.getCurrencyInstance(Locale("pt", "BR"))
-                    .format(balance.balance)
-                "USD" -> NumberFormat.getCurrencyInstance(Locale.US)
-                    .format(balance.balance)
-                "EUR" -> NumberFormat.getCurrencyInstance(Locale.GERMANY)
-                    .format(balance.balance)
-                "BTC", "ETH" -> {
-                    val decimalPlaces = if (balance.code == "BTC") 8 else 18
-                    NumberFormat.getNumberInstance(Locale.US).apply {
-                        minimumFractionDigits = decimalPlaces
-                        maximumFractionDigits = decimalPlaces
-                    }.format(balance.balance) + " ${balance.code}"
-                }
-                else -> balance.balance.toPlainString()
-            }
-        }
     }
 }
