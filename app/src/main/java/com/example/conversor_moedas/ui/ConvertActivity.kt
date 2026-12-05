@@ -1,8 +1,8 @@
 package com.example.conversor_moedas.ui
 
 import android.os.Bundle
-import android.util.Log
 import android.view.View
+import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.EditText
@@ -22,8 +22,10 @@ import com.example.conversor_moedas.model.MoneyModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.IOException
 import java.math.BigDecimal
-import java.math.RoundingMode
+import android.text.Editable
+import android.text.TextWatcher
 
 class ConvertActivity : AppCompatActivity() {
 
@@ -36,51 +38,11 @@ class ConvertActivity : AppCompatActivity() {
 
     private lateinit var tvError: TextView
     private lateinit var tvSuccess: TextView
-
     private lateinit var conversionResult: TextView
+    private lateinit var btnConvert: Button
     private lateinit var moneyDAO: MoneyDAO
-
-    data class CodeData(
-        val code: String,
-    ) {
-        val formattedName: String
-            get() = when (code) {
-                "BRL" -> "Real"
-                "USD" -> "Dólar"
-                "EUR" -> "Euro"
-                "BTC" -> "Bitcoin"
-                "ETH" -> "Ethereum"
-                else -> ""
-            }
-
-        val formattedSymbol: String
-            get() = when (code) {
-                "BRL" -> "R$"
-                "USD" -> "$"
-                "EUR" -> "€"
-                "BTC" -> "₿"
-                "ETH" -> "Ξ"
-                else -> ""
-            }
-    }
-
-    data class CurrencyOption(
-        val code: String,
-        val displayLabel: String
-    ) {
-        override fun toString(): String = displayLabel
-    }
-
-    private val codeMap: Map<String, String> = mapOf(
-        "BRL" to "Real",
-        "USD" to "Dólar",
-        "EUR" to "Euro",
-        "BTC" to "Bitcoin",
-        "ETH" to "Ethereum"
-    )
-
-
-
+    private var isConverting = false
+    private var conversionCompleted = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -112,20 +74,29 @@ class ConvertActivity : AppCompatActivity() {
             )
         }
 
-        val adapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, options)
+        val adapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, resources.getStringArray(R.array.codes))
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
 
         fromCode.adapter = adapter
         toCode.adapter = adapter
 
-        val spinnerListener = object : android.widget.AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
-                loadConvertion()
-            }
-            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
+        input.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(s: Editable?) = resetConversion()
+        })
+
+        val selectionListener = object : AdapterView.OnItemSelectedListener {
+            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+            override fun onItemSelected(
+                parent: AdapterView<*>?,
+                view: View?,
+                position: Int,
+                id: Long
+            ) = resetConversion()
         }
-        fromCode.onItemSelectedListener = spinnerListener
-        toCode.onItemSelectedListener = spinnerListener
+        fromCode.onItemSelectedListener = selectionListener
+        toCode.onItemSelectedListener = selectionListener
 
         hideLoading()
         tvError.visibility = View.GONE
@@ -216,73 +187,92 @@ class ConvertActivity : AppCompatActivity() {
                 }
             }
         }
+        conversionResult.visibility = View.GONE
     }
 
     fun convert(view: View) {
-        val fromOption = fromCode.selectedItem as? CurrencyOption
-        val toOption = toCode.selectedItem as? CurrencyOption
+        if (isConverting || conversionCompleted) return
 
-        if (fromOption == null || toOption == null) {
-            showError("Selecione as moedas")
+        val from: String = fromCode.selectedItem.toString()
+        val amountStr = input.text.toString()
+        if (amountStr.isEmpty()) {
+            showError("Digite um valor")
             return
         }
-
-        val from = fromOption.code
-        val to = toOption.code
-
-        if (from == to) {
-            showError("Moeda de origem deve ser diferente do destino")
-            return
-        }
-
-        if ((from == "BTC" && to == "ETH") || (from == "ETH" && to == "BTC")) {
-            showError("Não há suporte para conversão entre BTC e ETH")
-            return
-        }
-
-        val amountStr = input.text.toString().trim().replace(",", ".")
-        val amount = amountStr.toBigDecimalOrNull()
-        if (amount == null || amount <= BigDecimal.ZERO) {
+        val amount: BigDecimal = amountStr.toBigDecimalOrNull() ?: run {
             showError("Digite um valor válido")
             return
         }
-
+        if (amount <= BigDecimal.ZERO) {
+            showError("Digite um valor maior que zero")
+            return
+        }
+        val to: String = toCode.selectedItem.toString()
+        isConverting = true
         showLoading()
 
         lifecycleScope.launch(Dispatchers.IO) {
             try {
-                var pairQuery ="$from-$to"
-                var pairKey = "$from$to"
+                if ((from == "ETH" && to == "BTC") || (from == "BTC" && to == "ETH")) {
+                    val ethBrl: MoneyConvertionModel = RetrofitClient.moneyApi
+                        .getRate("ETH-BRL").body()?.values?.firstOrNull()
+                        ?: throw RuntimeException("Cotação de ETH não encontrada")
+                    val btcBrl: MoneyConvertionModel = RetrofitClient.moneyApi
+                        .getRate("BTC-BRL").body()?.values?.firstOrNull()
+                        ?: throw RuntimeException("Cotação de BTC não encontrada")
 
-                if (to == "ETH") { // eth doesnt have support of CODE -> ETH, just ETH -> CODE
-                    pairQuery = "$to-$from"
-                    pairKey = "$to$from"
-                }
-
-                val response = RetrofitClient.moneyApi.getRate(pairQuery)
-                val rate = response.body()?.get(pairKey)
-
-                if (rate != null) {
-                    val isCrypto = to == "BTC" || to == "ETH"
-                    val scale = if (isCrypto) 6 else 2
-                    val responseBalance = if (to == "ETH") {
-                        amount.divide(rate.ask.toBigDecimal(), 8, RoundingMode.HALF_UP)
+                    val ethBrlValue = ethBrl.ask.toString().toBigDecimal()
+                    val btcBrlValue = btcBrl.ask.toString().toBigDecimal()
+                    val scale = if (to == "BTC") 8 else 18
+                    val convertedAmount = if (from == "ETH") {
+                        amount.multiply(ethBrlValue)
+                            .divide(btcBrlValue, scale, java.math.RoundingMode.HALF_UP)
                     } else {
-                        rate.ask.toBigDecimal() * amount
+                        amount.multiply(btcBrlValue)
+                            .divide(ethBrlValue, scale, java.math.RoundingMode.HALF_UP)
                     }
 
-                    val roundedValue = responseBalance.setScale(scale, RoundingMode.HALF_UP)
-
-                    val toBalance = MoneyModel(to, roundedValue)
-                    val fromBalanceModel = MoneyModel(from, amount)
-
-                    moneyDAO.addBalance(toBalance)
-                    moneyDAO.removeBalance(fromBalanceModel)
+                    validateConvertedAmount(convertedAmount)
+                    moneyDAO.convertBalance(
+                        MoneyModel(from, amount),
+                        MoneyModel(to, convertedAmount)
+                    )
 
                     val symbolTo = CodeData(to).formattedSymbol
                     withContext(Dispatchers.Main) {
                         hideLoading()
-                        showSuccess("Sucesso! Adicionado $symbolTo $roundedValue ao seu saldo")
+                        showSuccess("$amount $from = $convertedAmount $to")
+                        isConverting = false
+                        conversionCompleted = true
+                        btnConvert.isEnabled = false
+                    }
+                    return@launch
+                }
+
+                val usesInverseRate = to == "ETH" || to == "BTC"
+                val pair = if (usesInverseRate) "$to-$from" else "$from-$to"
+                val rate: MoneyConvertionModel? = RetrofitClient.moneyApi
+                    .getRate(pair).body()?.values?.firstOrNull()
+                if (rate != null) {
+                    val rateValue = rate.ask.toString().toBigDecimal()
+                    val convertedAmount = if (usesInverseRate) {
+                        val scale = if (to == "BTC") 8 else 18
+                        amount.divide(rateValue, scale, java.math.RoundingMode.HALF_UP)
+                    } else {
+                        rateValue * amount
+                    }
+                    validateConvertedAmount(convertedAmount)
+                    val toBalance = MoneyModel(to, convertedAmount)
+                    val fromBalanceModel = MoneyModel(from, amount)
+
+                    moneyDAO.convertBalance(fromBalanceModel, toBalance)
+
+                    withContext(Dispatchers.Main) {
+                        hideLoading()
+                        showSuccess("$amount $from = $convertedAmount $to")
+                        isConverting = false
+                        conversionCompleted = true
+                        btnConvert.isEnabled = false
                     }
                 } else {
                     throw RuntimeException("Cotação não encontrada")
@@ -290,17 +280,24 @@ class ConvertActivity : AppCompatActivity() {
             } catch (err: Exception) {
                 withContext(Dispatchers.Main) {
                     hideLoading()
-                    showError(err.message ?: "Erro ao converter")
+                    val mensagem = when (err) {
+                        is IOException -> "Não foi possível acessar a cotação. " +
+                            "Verifique sua conexão com a internet e tente novamente."
+                        else -> err.message ?: "Não foi possível concluir a conversão."
+                    }
+                    showError(mensagem)
+                    isConverting = false
+                    btnConvert.isEnabled = true
                 }
             }
         }
     }
 
-
     private fun showLoading() {
         progressBar.visibility = View.VISIBLE
         tvError.visibility = View.GONE
         tvSuccess.visibility = View.GONE
+        conversionResult.visibility = View.GONE
         btnConvert.isEnabled = false
     }
 
@@ -314,10 +311,30 @@ class ConvertActivity : AppCompatActivity() {
         btnConvert.isEnabled = false
     }
 
-    private fun showSuccess(mensagem: String = "Sucesso!") {
+    private fun showSuccess(message: String) {
         tvSuccess.visibility = View.VISIBLE
-        tvSuccess.text = mensagem
-        btnConvert.isEnabled = true
+        tvSuccess.text = "Sucesso!"
+        conversionResult.visibility = View.VISIBLE
+        conversionResult.text = message
+    }
+
+    private fun validateConvertedAmount(amount: BigDecimal) {
+        if (amount <= BigDecimal.ZERO) {
+            throw IllegalArgumentException(
+                "O valor informado é muito pequeno para realizar essa conversão. " +
+                    "Tente informar um valor maior."
+            )
+        }
+    }
+
+    private fun resetConversion() {
+        if (!isConverting && conversionCompleted) {
+            conversionCompleted = false
+            btnConvert.isEnabled = true
+            tvSuccess.visibility = View.GONE
+            tvError.visibility = View.GONE
+            conversionResult.visibility = View.GONE
+        }
     }
 
     fun goBack(view: View) {
