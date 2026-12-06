@@ -19,7 +19,7 @@ class DBHelper(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, DB_V
         val createTable = """
             CREATE TABLE ${TABLE_NAME} (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
-                code TEXT NOT NULL,
+                code TEXT NOT NULL UNIQUE,
                 balance TEXT NOT NULL
             )
         """.trimIndent()

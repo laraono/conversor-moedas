@@ -47,7 +47,7 @@ class MoneyDAO(context: Context) {
             db.setTransactionSuccessful()
 
         }
-        catch(err : Error){
+        catch (err: android.database.SQLException){
             throw RuntimeException("Um erro ocorreu ao adicionar saldo.")
         }
         finally {
@@ -56,50 +56,6 @@ class MoneyDAO(context: Context) {
         }
     }
 
-
-    fun removeBalance(model: MoneyModel) {
-
-        require(model.balance > BigDecimal.ZERO) {
-            "O valor deve ser maior que zero"
-        }
-
-        val db = dbHelper.writableDatabase
-
-        try {
-            db.beginTransaction()
-
-            val saldoAtual = readBalance(db, model.code)
-                ?: throw IllegalArgumentException("Saldo não encontrado")
-
-            if (saldoAtual.balance < model.balance) {
-                throw IllegalArgumentException("Saldo insuficiente")
-            }
-
-            val novoSaldo = saldoAtual.balance.subtract(model.balance)
-
-            val valores = ContentValues().apply {
-                put("code", model.code)
-                put("balance", novoSaldo.toPlainString())
-            }
-
-            db.update(
-                DBHelper.TABLE_NAME,
-                valores,
-                "code = ?",
-                arrayOf(model.code)
-            )
-
-            db.setTransactionSuccessful()
-
-        }
-        catch(err : Error){
-            throw RuntimeException("Um erro ocorreu ao adicionar saldo.")
-        }
-        finally {
-            db.endTransaction()
-            db.close()
-        }
-    }
 
     fun convertBalance(from: MoneyModel, to: MoneyModel) {
         require(from.balance > BigDecimal.ZERO) {

@@ -11,7 +11,6 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
 import com.example.conversor_moedas.R
 import com.example.conversor_moedas.data.local.MoneyDAO
-import com.example.conversor_moedas.data.remote.RetrofitClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -56,29 +55,11 @@ class MainActivity : AppCompatActivity() {
 
     private fun atualizarSaldo() {
         lifecycleScope.launch {
-            try {
-                val saldoTotal = withContext(Dispatchers.IO) {
-                    moneyDAO.readAllBalances().fold(BigDecimal.ZERO) { total, balance ->
-                        if (balance.code == "BRL") {
-                            total.add(balance.balance)
-                        } else {
-                            val rate = RetrofitClient.moneyApi
-                                .getRate("${balance.code}-BRL")
-                                .body()?.values?.firstOrNull()
-                                ?: throw RuntimeException("Cotação não encontrada")
-                            val valorEmReais = balance.balance.multiply(
-                                rate.ask.toString().toBigDecimal()
-                            )
-                            total.add(valorEmReais)
-                        }
-                    }
-                }
-
-                val formato = NumberFormat.getCurrencyInstance(Locale("pt", "BR"))
-                totalText.text = formato.format(saldoTotal)
-            } catch (e: Exception) {
-                totalText.text = "Erro ao carregar saldo"
+            val saldoBrl = withContext(Dispatchers.IO) {
+                moneyDAO.readBalance("BRL")?.balance ?: BigDecimal.ZERO
             }
+            val formato = NumberFormat.getCurrencyInstance(Locale.forLanguageTag("pt-BR"))
+            totalText.text = formato.format(saldoBrl)
         }
     }
 }

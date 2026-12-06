@@ -24,6 +24,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.math.BigDecimal
+import java.math.RoundingMode
 import android.text.Editable
 import android.text.TextWatcher
 
@@ -66,6 +67,7 @@ class ConvertActivity : AppCompatActivity() {
 
         fromCode.adapter = adapter
         toCode.adapter = adapter
+        toCode.setSelection(1) // BRL
 
         input.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
@@ -109,73 +111,46 @@ class ConvertActivity : AppCompatActivity() {
             return
         }
         val to: String = toCode.selectedItem.toString()
+        if (from == to) {
+            showError("A moeda de origem deve ser diferente da moeda de destino")
+            return
+        }
         isConverting = true
         showLoading()
 
         lifecycleScope.launch(Dispatchers.IO) {
             try {
-                if ((from == "ETH" && to == "BTC") || (from == "BTC" && to == "ETH")) {
-                    val ethBrl: MoneyConvertionModel = RetrofitClient.moneyApi
-                        .getRate("ETH-BRL").body()?.values?.firstOrNull()
-                        ?: throw RuntimeException("Cotação de ETH não encontrada")
-                    val btcBrl: MoneyConvertionModel = RetrofitClient.moneyApi
-                        .getRate("BTC-BRL").body()?.values?.firstOrNull()
-                        ?: throw RuntimeException("Cotação de BTC não encontrada")
-
-                    val ethBrlValue = ethBrl.ask.toString().toBigDecimal()
-                    val btcBrlValue = btcBrl.ask.toString().toBigDecimal()
-                    val scale = if (to == "BTC") 8 else 18
-                    val convertedAmount = if (from == "ETH") {
-                        amount.multiply(ethBrlValue)
-                            .divide(btcBrlValue, scale, java.math.RoundingMode.HALF_UP)
-                    } else {
-                        amount.multiply(btcBrlValue)
-                            .divide(ethBrlValue, scale, java.math.RoundingMode.HALF_UP)
-                    }
-
-                    validateConvertedAmount(convertedAmount)
-                    moneyDAO.convertBalance(
-                        MoneyModel(from, amount),
-                        MoneyModel(to, convertedAmount)
+                val saldoOrigem = moneyDAO.readBalance(from)?.balance ?: BigDecimal.ZERO
+                if (saldoOrigem < amount) {
+                    throw IllegalArgumentException(
+                        "Saldo insuficiente em $from. " +
+                            "Saldo atual: ${saldoOrigem.toPlainString()}; " +
+                            "valor solicitado: ${amount.toPlainString()}."
                     )
-
-                    withContext(Dispatchers.Main) {
-                        hideLoading()
-                        showSuccess("$amount $from = $convertedAmount $to")
-                        isConverting = false
-                        conversionCompleted = true
-                        btnConvert.isEnabled = false
-                    }
-                    return@launch
                 }
 
-                val usesInverseRate = to == "ETH" || to == "BTC"
-                val pair = if (usesInverseRate) "$to-$from" else "$from-$to"
-                val rate: MoneyConvertionModel? = RetrofitClient.moneyApi
-                    .getRate(pair).body()?.values?.firstOrNull()
-                if (rate != null) {
-                    val rateValue = rate.ask.toString().toBigDecimal()
-                    val convertedAmount = if (usesInverseRate) {
-                        val scale = if (to == "BTC") 8 else 18
-                        amount.divide(rateValue, scale, java.math.RoundingMode.HALF_UP)
-                    } else {
-                        rateValue * amount
-                    }
-                    validateConvertedAmount(convertedAmount)
-                    val toBalance = MoneyModel(to, convertedAmount)
-                    val fromBalanceModel = MoneyModel(from, amount)
-
-                    moneyDAO.convertBalance(fromBalanceModel, toBalance)
-
-                    withContext(Dispatchers.Main) {
-                        hideLoading()
-                        showSuccess("$amount $from = $convertedAmount $to")
-                        isConverting = false
-                        conversionCompleted = true
-                        btnConvert.isEnabled = false
-                    }
+                val convertedAmount = (if (from != "BRL" && to != "BRL" &&
+                    (from == "ETH" || from == "BTC" || to == "ETH" || to == "BTC")
+                ) {
+                    val inBrl = amount.multiply(brlPerUnit(from))
+                    inBrl.divide(brlPerUnit(to), scaleFor(to), RoundingMode.HALF_UP)
                 } else {
-                    throw RuntimeException("Cotação não encontrada")
+                    val usesInverseRate = to == "ETH" || to == "BTC"
+                    val pair = if (usesInverseRate) "$to-$from" else "$from-$to"
+                    val rateValue = fetchRate(pair)
+                    if (usesInverseRate) amount.divide(rateValue, scaleFor(to), RoundingMode.HALF_UP)
+                    else amount.multiply(rateValue)
+                }).setScale(scaleFor(to), RoundingMode.HALF_UP)
+
+                validateConvertedAmount(convertedAmount)
+                moneyDAO.convertBalance(MoneyModel(from, amount), MoneyModel(to, convertedAmount))
+
+                withContext(Dispatchers.Main) {
+                    hideLoading()
+                    showSuccess("${amount.toPlainString()} $from = ${convertedAmount.toPlainString()} $to")
+                    isConverting = false
+                    conversionCompleted = true
+                    btnConvert.isEnabled = false
                 }
             } catch (err: Exception) {
                 withContext(Dispatchers.Main) {
@@ -192,6 +167,22 @@ class ConvertActivity : AppCompatActivity() {
             }
         }
     }
+
+    private fun scaleFor(code: String): Int = when (code) {
+        "BTC" -> 8
+        "ETH" -> 18
+        else -> 2
+    }
+
+    private suspend fun fetchRate(pair: String): BigDecimal {
+        val rate: MoneyConvertionModel = RetrofitClient.moneyApi
+            .getRate(pair).body()?.values?.firstOrNull()
+            ?: throw RuntimeException("Cotação não encontrada")
+        return rate.ask.toString().toBigDecimal()
+    }
+
+    private suspend fun brlPerUnit(code: String): BigDecimal =
+        if (code == "BRL") BigDecimal.ONE else fetchRate("$code-BRL")
 
     private fun showLoading() {
         progressBar.visibility = View.VISIBLE
