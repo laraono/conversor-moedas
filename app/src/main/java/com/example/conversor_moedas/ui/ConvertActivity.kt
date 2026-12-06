@@ -234,6 +234,8 @@ class ConvertActivity : AppCompatActivity() {
     private suspend fun brlPerUnit(code: String): BigDecimal =
         if (code == "BRL") BigDecimal.ONE else fetchRate("$code-BRL")
 
+
+    // eth // btc = converte p brl, limitacao api
     private suspend fun calculateConvertedAmount(from: String, to: String, amount: BigDecimal): BigDecimal {
         val rawAmount = if (from != "BRL" && to != "BRL" &&
             (from == "ETH" || from == "BTC" || to == "ETH" || to == "BTC")
@@ -250,7 +252,8 @@ class ConvertActivity : AppCompatActivity() {
                 amount.multiply(rateValue)
             }
         }
-        return rawAmount.setScale(scaleFor(to), RoundingMode.HALF_UP)
+        return rawAmount.setScale(scaleFor(to), RoundingMode.HALF_UP
+                // eth/btc mt pequenos
     }
 
     private fun showLoading() {

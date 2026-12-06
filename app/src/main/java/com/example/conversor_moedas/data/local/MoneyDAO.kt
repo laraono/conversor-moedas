@@ -96,7 +96,6 @@ class MoneyDAO(context: Context) {
                 arrayOf(from.code)
             )
 
-            // Lê novamente para também tratar conversões para a mesma moeda.
             val saldoDestino = readBalance(db, to.code)
             val novoSaldoDestino = (saldoDestino?.balance ?: BigDecimal.ZERO)
                 .add(to.balance)
