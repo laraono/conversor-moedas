@@ -124,13 +124,6 @@ class ConvertActivity : AppCompatActivity() {
             return
         }
 
-        if ((from == "BTC" && to == "ETH") || (from == "ETH" && to == "BTC")) {
-            showError("Não há suporte para conversão entre BTC e ETH")
-            conversionResult.text = ""
-            btnConvert.isEnabled = false
-            return
-        }
-
         showLoading()
 
         lifecycleScope.launch(Dispatchers.IO) {
@@ -179,11 +172,6 @@ class ConvertActivity : AppCompatActivity() {
             showError("A moeda de origem deve ser diferente da moeda de destino")
             return
         }
-        if ((from == "BTC" && to == "ETH") || (from == "ETH" && to == "BTC")) {
-            showError("Não há suporte para conversão entre BTC e ETH")
-            return
-        }
-
         isConverting = true
         showLoading()
 
