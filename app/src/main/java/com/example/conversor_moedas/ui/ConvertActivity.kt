@@ -252,7 +252,7 @@ class ConvertActivity : AppCompatActivity() {
                 amount.multiply(rateValue)
             }
         }
-        return rawAmount.setScale(scaleFor(to), RoundingMode.HALF_UP
+        return rawAmount.setScale(scaleFor(to), RoundingMode.HALF_UP)
                 // eth/btc mt pequenos
     }
 
